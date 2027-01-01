@@ -66,7 +66,7 @@ HeaderAdapter.OnChangedListener, View.OnLayoutChangeListener {
 			}
 		}
 		if (app.lsp == null) {
-            app.lsp = new Lsp();
+			app.lsp = new Lsp();
 			app.hand = new MainHandler(this);
 		} else
 			app.hand.updateActivity(this);
@@ -310,7 +310,7 @@ HeaderAdapter.OnChangedListener, View.OnLayoutChangeListener {
 				Project.reload();
 				File out = new File(Project.rootPath, Project.outputDir);
 				if (!out.exists()) {
-					out.mkdir();
+					FileHelper.createFile(out, true);
 					refresh();
 				}
 				StringBuilder sb = Project.buildEnvironment(f);
@@ -805,7 +805,7 @@ HeaderAdapter.OnChangedListener, View.OnLayoutChangeListener {
 					for (int i=hda.getCount() - 1;i >= 0;i--) {
 						EditFragment f = (EditFragment)fm.findFragmentByTag(hda.getItem(i));
 						TextEditor ed = f.getView();
-                        ed.setPureMode(Application.pure_mode);
+						ed.setPureMode(Application.pure_mode);
 						ed.setFormatter(s ? f : null);
 						ed.setAutoComplete("l" == Application.completion);
 						ed.setTypeface(tf);

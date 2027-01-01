@@ -186,5 +186,6 @@
         <item>Clang++</item>
         <item>Makefile</item>
         <item>CMake</item>
+		<item>NativeActivity</item>
     </string-array>
 </resources>

@@ -557,7 +557,7 @@ public class MainHandler extends Handler {
         te.mCtrlr.determineSpans();
    }
 
-   private static int applyEdit(Document doc, List<Edit> edits, int mc) {
+    private static int applyEdit(Document doc, List<Edit> edits, int mc) {
         doc.beginBatchEdit();
         long tpl = System.nanoTime();
         for (int i = edits.size()-1; i>=0; i--) {

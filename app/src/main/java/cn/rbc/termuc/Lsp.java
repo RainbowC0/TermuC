@@ -447,7 +447,7 @@ public final class Lsp implements Runnable {
                     if (s == TERM) {
                         break;
                     }
-				    ow.write(CONTENTLEN);
+                    ow.write(CONTENTLEN);
                     ow.write((s.length+"\r\n\r\n").getBytes());
 				    ow.write(s);
 				    ow.flush();
