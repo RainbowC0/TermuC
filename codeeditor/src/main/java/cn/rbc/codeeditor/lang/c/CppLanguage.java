@@ -111,6 +111,7 @@ public class CppLanguage extends Language{
                 types.add(keywords[i]);
             }
             cx.types = types;
+            cx.comment = CppLexer.COMMENT_N;
         } else lx.yyreset(reader);
 		return lx;
 	}

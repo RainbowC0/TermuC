@@ -43,6 +43,7 @@ public class LanguageJson extends Language
             cx.types = Collections.emptySet();
             cx.trackPreprocessor = false;
             cx.backquoteString = false;
+            cx.comment = CppLexer.COMMENT_NONE;
         } else lx.yyreset(reader);
         return lx;
 	}

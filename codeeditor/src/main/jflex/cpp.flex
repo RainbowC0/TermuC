@@ -17,19 +17,26 @@ import cn.rbc.codeeditor.util.Lexer;
 
 %{
 public boolean trackPreprocessor = true;
-public boolean backquoteString = false;
+public boolean backquoteString;
+public boolean triquoteString;
+public final static int COMMENT_NONE=0,COMMENT_C=1,COMMENT_X=2,COMMENT_N=3;
+public int comment;
+private int lastState;
 private String rquote;
 public java.util.Set<String> keywords, types;
+private int preprocess(int state) {
+if (trackPreprocessor) {yybegin(state);return PRETREATMENT_LINE; } if (comment==COMMENT_X) {lastState=YYINITIAL;yybegin(COM);return COMMENT;} yypushback(yylength()-1);return ERROR;
+}
 %}
 
 /* main character classes */
 WhiteCharacter = [ \t\f]
 
-/* 注释 */
+/* 注释 *
 Comment = {TraditionalComment} | {EndOfLineComment}
 TraditionalComment = "/*"([^*] | \*+[^*/])*(\*+"/")?
 EndOfLineComment = "//" (.|\\\R)*
-
+*/
 /* 标识符 */
 Identifier = [:jletter:][:jletterdigit:]*
 
@@ -66,17 +73,17 @@ IncludeLine = #{WhiteCharacter}*include
 
 Escape = \\
 
-%state STRING,CHARLITERAL,PRETREATMENT,INCLUDE,RAW_STRING,BQ_STRING
+%state STRING,CHARLITERAL,PRETREATMENT,INCLUDE,RAW_STRING,BQ_STRING,TQ_STRING,COM,MULTICOM
 
 %%
 
 <YYINITIAL> {
 
   /*Include*/
-  {IncludeLine}			 { if (trackPreprocessor) {yybegin(INCLUDE);return PRETREATMENT_LINE; } else {yypushback(yylength()-1);return ERROR;}}
+  {IncludeLine}			 { return preprocess(INCLUDE);}
   
    /*预处理*/
-  {Preprocess}			 { if (trackPreprocessor) {yybegin(PRETREATMENT);return PRETREATMENT_LINE; } else {yypushback(yylength()-1);return ERROR;}}
+  {Preprocess}			 { return preprocess(PRETREATMENT);}
   
   /* 分隔符 */
   "("                            { return LPAREN; }
@@ -97,14 +104,6 @@ Escape = \\
   "~"                            { return OPERATOR; }
   "?"                            { return OPERATOR; }
   ":"                            { return OPERATOR; }
- /* "=="                           { return OPERATOR; }
-  "<="                           { return OPERATOR; }
-  ">="                           { return OPERATOR; }
-  "!="                           { return OPERATOR; }
-  "&&"                           { return OPERATOR; }
-  "||"                           { return OPERATOR; }
-  "++"                           { return OPERATOR; }
-  "--"                           { return OPERATOR; }*/
   "+"                            { return OPERATOR; }
   "-"                            { return OPERATOR; }
   "*"                            { return OPERATOR; }
@@ -113,18 +112,6 @@ Escape = \\
   "|"                            { return OPERATOR; }
   "^"                            { return OPERATOR; }
   "%"                            { return OPERATOR; }
- /* "<<"                           { return OPERATOR; }
-  ">>"                           { return OPERATOR; }
-  "+="                           { return OPERATOR; }
-  "-="                           { return OPERATOR; }
-  "*="                           { return OPERATOR; }
-  "/="                           { return OPERATOR; }
-  "&="                           { return OPERATOR; }
-  "|="                           { return OPERATOR; }
-  "^="                           { return OPERATOR; }
-  "%="                           { return OPERATOR; }
-  "<<="                          { return OPERATOR; }
-  ">>="                          { return OPERATOR; }*/
   
   /* 字符串开始 */
   (u8|u|U|L)?\"                  { yybegin(STRING); return STRING_LITERAL;}
@@ -136,8 +123,10 @@ Escape = \\
   R\"{DCharSeq}\(                { rquote=new String(zzBuffer,zzStartRead+2,zzMarkedPos-zzStartRead-3);yybegin(RAW_STRING);return STRING_LITERAL; }
 
   /* 反括号字符串 */
-  `                              { if (backquoteString) {yybegin(BQ_STRING); return STTING_LITERAL;} return ERROR;}
+  `                              { if (backquoteString) {yybegin(BQ_STRING); return STRING_LITERAL;} return ERROR;}
 
+  /* 三括号字符串 */
+  \"\"\" | \'\'\'                { char c=zzBuffer[zzStartRead]; if (triquoteString) {lastState=c;yybegin(TQ_STRING); return STRING_LITERAL;}return c=='"'?STRING_LITERAL:CHARACTER_LITERAL;}
   /* numeric literals */
 
   /* This is matched together with the minus, because the number is too big to 
@@ -157,7 +146,10 @@ Escape = \\
   {DoubleLiteral}[dD]            { return FLOATING_POINT_LITERAL; }
   
   /* comments */
-  {Comment}                      { return COMMENT; }
+  /*{Comment}                      { return COMMENT; }*/
+  "//"                 { if((comment&COMMENT_C)!=0){lastState=YYINITIAL;yybegin(COM);return COMMENT;}return OPERATOR;}
+  "#"                  { if(comment==COMMENT_X){lastState=YYINITIAL;yybegin(COM);return COMMENT;}return ERROR;}
+  "/*"                 { if((comment&COMMENT_C)!=0){lastState=YYINITIAL;yybegin(MULTICOM);return COMMENT;}return OPERATOR;}
 
   /* 换行符 */
   \R                   { return NEW_LINE; }
@@ -169,30 +161,34 @@ Escape = \\
   {Identifier}                   { String idt = yytext(); if (keywords.contains(idt)) return KEYWORD; else if (types.contains(idt)) return TYPE; else return IDENTIFIER; } 
   
 }
-/*单行宏*/
+/*include*/
 <INCLUDE>{
 	[a-zA-Z0-9_-]			{ return PRETREATMENT_LINE; }
 	\" .* \"             { return STRING_LITERAL; }
     "<" .* ">"            { return STRING_LITERAL; }
    // ">"             { return PRETREATMENT_LINE; }
     "."             { return PRETREATMENT_LINE; }
-	{Comment}		{ return COMMENT; }
+	/*{Comment}		{ return COMMENT; }*/
+	"//"            { lastState=INCLUDE;yybegin(COM);return COMMENT;}
+	"/*"            { lastState=INCLUDE;yybegin(MULTICOM);return COMMENT;}
 	\R				{ yybegin(YYINITIAL);return NEW_LINE; }
 	\s				{ return PRETREATMENT_LINE; }
-	"/"             { return PRETREATMENT_LINE; }/*空格*/
+	"/"             { return PRETREATMENT_LINE; }
 }
-/*多行宏*/
+/*其他预处理*/
 <PRETREATMENT>{
   .				{ return PRETREATMENT_LINE; }
   {Escape}\R    { return PRETREATMENT_LINE; }
   \R							{ yybegin(YYINITIAL);return NEW_LINE; }
-  {Comment}						{ return COMMENT; }
+  /*{Comment}						{ return COMMENT; }
+  "//"            { lastState=PRETREATMENT;yybegin(COM);return COMMENT;}*/
+	"/*"            { lastState=PRETREATMENT;yybegin(MULTICOM);return COMMENT;}
 }
 
 <STRING> {
   \"                             { yybegin(YYINITIAL);return STRING_LITERAL;}
   {StringCharacter}+             	{  return STRING_LITERAL;}
-  {Escape}\R				{ return STRING_LITERAL;}
+  {Escape}\s*\R				{ return STRING_LITERAL;}
   \\.				            { return STRING_LITERAL;}
   \R		             	    {yybegin(YYINITIAL);return NEW_LINE;}
 }
@@ -200,7 +196,7 @@ Escape = \\
 <CHARLITERAL> {
    \'							{yybegin(YYINITIAL);return CHARACTER_LITERAL;}
   {SingleCharacter}          	{  return CHARACTER_LITERAL; }
-  {Escape}\R				{ return CHARACTER_LITERAL;}
+  {Escape}\s*\R				{ return CHARACTER_LITERAL;}
    \\.				            { return CHARACTER_LITERAL;}
   \R               {yybegin(YYINITIAL);return NEW_LINE;}
 }
@@ -210,10 +206,27 @@ Escape = \\
   [^\)]+|\)         {return STRING_LITERAL;}
 }
 
+<TQ_STRING> {
+  \"\"\"|\'\'\'   {if(lastState==zzBuffer[zzStartRead])yybegin(YYINITIAL);return STRING_LITERAL;}
+  [^\'\"]+       {return STRING_LITERAL;}
+  . {return STRING_LITERAL;}
+}
+
 <BQ_STRING> {
   {Escape}`       { return STRING_LITERAL; }
   `               { yybegin(YYINITIAL);return STRING_LITERAL; }
-  [^]             { return STRING_LITERAL; }
+  [^`]            { return STRING_LITERAL; }
+}
+
+<COM> {
+    \R            {yybegin(lastState);return NEW_LINE; }
+    .             {return COMMENT;}
+    {Escape}\s*\R  {if(comment!=COMMENT_N)yybegin(lastState);return COMMENT;}
+}
+<MULTICOM> {
+    "*/"          {yybegin(lastState);return COMMENT;}
+    .           {return COMMENT;}
+    \R           {return COMMENT;}
 }
 /* error fallback */
 [^]                              { return ERROR; }

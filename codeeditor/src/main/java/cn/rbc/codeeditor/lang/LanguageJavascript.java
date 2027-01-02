@@ -68,6 +68,7 @@ public class LanguageJavascript extends Language {
             cx.types = types;
             cx.trackPreprocessor = false;
             cx.backquoteString = true;
+            cx.comment = CppLexer.COMMENT_C;
         } else lx.yyreset(reader);
         return lx;
 	}

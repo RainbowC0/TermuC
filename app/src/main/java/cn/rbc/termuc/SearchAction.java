@@ -42,6 +42,7 @@ DialogInterface.OnClickListener {
             e.setText(st);
         } else
 			idx = 0;
+        e.requestFocus();
 		return false;
 	}
 

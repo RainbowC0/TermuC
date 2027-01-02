@@ -79,6 +79,7 @@ public class LanguageJava extends Language{
             }
             cx.types = types;
             cx.trackPreprocessor = false;
+            cx.comment = CppLexer.COMMENT_C;
         } else lx.yyreset(reader);
         return lx;
 	}

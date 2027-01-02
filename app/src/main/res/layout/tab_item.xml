@@ -9,7 +9,9 @@
             style="?android:attr/spinnerDropDownItemStyle"
             android:layout_weight="1"
             android:layout_width="0dp"
+            android:minWidth="56dp"
             android:paddingEnd="0dp"
+            android:gravity="center"
             android:layout_height="match_parent"/>
     <ImageView
             android:id="@android:id/button1"

@@ -16,6 +16,7 @@ public class FileHelper {
 		exts.add("c");
 		exts.add("h");
 		exts.add("hpp");
+		exts.add("hxx");
 		exts.add("cpp");
 		exts.add("cc");
 		exts.add("cxx");
@@ -27,7 +28,7 @@ public class FileHelper {
 		exts.add("py");
 		exts.add("sh");
 		exts.add("css");
-		exts.add("md");
+		exts.add("rs");
 		CODE_EXTENS = exts;
 	}
 

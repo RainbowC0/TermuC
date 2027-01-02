@@ -26,9 +26,10 @@ TextEditor.OnEditedListener {
 	public final static int
 	TYPE_C = 1,
 	TYPE_CPP = 2,
-    TYPE_JAVA = 4,
-    TYPE_JAVASCRIPT = 8,
-    TYPE_JSON = 16,
+    TYPE_JAVA = 3,
+    TYPE_JAVASCRIPT = 4,
+    TYPE_JSON = 5,
+    TYPE_PYTHON = 6,
 	TYPE_HEADER = 32,
 	TYPE_TXT = 0,
 	TYPE_BLOB = 0x80000000,
@@ -128,22 +129,32 @@ TextEditor.OnEditedListener {
 
     private void invalidateType() {
         int tp = type & TYPE_MASK;
-        if (tp == TYPE_C) {
+        switch(tp) {
+        case TYPE_C:
             C = "clang";
             TextEditor.setLanguage(CLanguage.getInstance());
-        } else if (tp == TYPE_CPP) {
+            break;
+        case TYPE_CPP:
             C = "clang++";
             TextEditor.setLanguage(CppLanguage.getInstance());
-        } else if (tp == TYPE_JAVA) {
+            break;
+        case TYPE_JAVA:
             C = "javac";
             TextEditor.setLanguage(LanguageJava.getInstance());
-        } else if (tp == TYPE_JAVASCRIPT) {
+            break;
+        case TYPE_JAVASCRIPT:
             C = "node";
             TextEditor.setLanguage(LanguageJavascript.getInstance());
-        } else if (tp == TYPE_JSON) {
+            break;
+        case TYPE_JSON:
             C = null;
             TextEditor.setLanguage(LanguageJson.getInstance());
-        } else {
+            break;
+        case TYPE_PYTHON:
+            C = "python";
+            TextEditor.setLanguage(LanguagePython.getInstance());
+            break;
+        default:
             C = null;
             TextEditor.setLanguage(LanguageNonProg.getInstance());
         }
@@ -396,6 +407,7 @@ TextEditor.OnEditedListener {
                 return TYPE_CPP;
             case "h":
             case "hpp":
+            case "hxx":
                 return TYPE_CPP | TYPE_HEADER;
             case "java":
                 return TYPE_JAVA | TYPE_HEADER;
@@ -403,6 +415,8 @@ TextEditor.OnEditedListener {
                 return TYPE_JAVASCRIPT | TYPE_HEADER;
             case "json":
                 return TYPE_JSON | TYPE_HEADER;
+            case "py":
+                return TYPE_PYTHON | TYPE_HEADER;
         }
         if (Utils.isBlob(pwd))
             return TYPE_BLOB;
